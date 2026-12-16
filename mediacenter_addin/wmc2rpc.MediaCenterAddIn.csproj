@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework Condition="'$(WmcTargetFramework)' == ''">net35</TargetFramework>
+    <TargetFramework Condition="'$(WmcTargetFramework)' != ''">$(WmcTargetFramework)</TargetFramework>
+    <AssemblyName>wmc2rpc.MediaCenterAddIn</AssemblyName>
+    <RootNamespace>Wmc2Rpc.MediaCenterAddIn</RootNamespace>
+    <OutputType>Library</OutputType>
+    <LangVersion>3</LangVersion>
+    <MediaCenterAssemblyPath Condition="'$(MediaCenterAssemblyPath)' == ''">$(WINDIR)\ehome\Microsoft.MediaCenter.dll</MediaCenterAssemblyPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Microsoft.MediaCenter">
+      <HintPath>$(MediaCenterAssemblyPath)</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,5 @@
+C:\Users\User\Downloads\wmc2rpc\mediacenter_addin\obj\Release\net35\wmc2rpc.MediaCenterAddIn.csproj.AssemblyReference.cache
+C:\Users\User\Downloads\wmc2rpc\mediacenter_addin\obj\Release\net35\wmc2rpc.MediaCenterAddIn.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\User\Downloads\wmc2rpc\mediacenter_addin\obj\Release\net35\wmc2rpc.MediaCenterAddIn.AssemblyInfoInputs.cache
+C:\Users\User\Downloads\wmc2rpc\mediacenter_addin\obj\Release\net35\wmc2rpc.MediaCenterAddIn.AssemblyInfo.cs
+C:\Users\User\Downloads\wmc2rpc\mediacenter_addin\obj\Release\net35\wmc2rpc.MediaCenterAddIn.csproj.CoreCompileInputs.cache

@@ -1,0 +1,10 @@
+C:\Users\User\Downloads\wmc2rpc\tests\bin\Release\net48\mediacenter_addin_metadata_tests.exe.config
+C:\Users\User\Downloads\wmc2rpc\tests\bin\Release\net48\mediacenter_addin_metadata_tests.exe
+C:\Users\User\Downloads\wmc2rpc\tests\bin\Release\net48\mediacenter_addin_metadata_tests.pdb
+C:\Users\User\Downloads\wmc2rpc\tests\obj\Release\net48\mediacenter_addin_metadata_tests.csproj.AssemblyReference.cache
+C:\Users\User\Downloads\wmc2rpc\tests\obj\Release\net48\mediacenter_addin_metadata_tests.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\User\Downloads\wmc2rpc\tests\obj\Release\net48\mediacenter_addin_metadata_tests.AssemblyInfoInputs.cache
+C:\Users\User\Downloads\wmc2rpc\tests\obj\Release\net48\mediacenter_addin_metadata_tests.AssemblyInfo.cs
+C:\Users\User\Downloads\wmc2rpc\tests\obj\Release\net48\mediacenter_addin_metadata_tests.csproj.CoreCompileInputs.cache
+C:\Users\User\Downloads\wmc2rpc\tests\obj\Release\net48\mediacenter_addin_metadata_tests.exe
+C:\Users\User\Downloads\wmc2rpc\tests\obj\Release\net48\mediacenter_addin_metadata_tests.pdb
