@@ -103,24 +103,6 @@ std::wstring LimitField(std::wstring value) {
     return value;
 }
 
-std::wstring FormatTime(long long seconds) {
-    const long long hours = seconds / 3600;
-    const long long minutes = (seconds % 3600) / 60;
-    const long long remainingSeconds = seconds % 60;
-    std::wstring result;
-    if (hours > 0) {
-        result = std::to_wstring(hours) + L":";
-        if (minutes < 10) result += L"0";
-        result += std::to_wstring(minutes);
-    } else {
-        result = std::to_wstring(minutes);
-    }
-    result += L":";
-    if (remainingSeconds < 10) result += L"0";
-    result += std::to_wstring(remainingSeconds);
-    return result;
-}
-
 const wchar_t* StatusName(PlaybackStatus status) {
     switch (status) {
     case PlaybackStatus::Playing: return L"Playing";
@@ -205,33 +187,37 @@ bool DiscordRpc::SetActivity(const MediaCenterActivity& activity) {
     unsigned int activityType = 3;
     if (activity.kind == MediaKind::Audio) {
         activityType = 2;
-        details = L"Listening to " + trimmedTitle;
-        if (!activity.artist.empty()) {
-            details += L" by " + TrimTitle(activity.artist);
-        }
+        details = trimmedTitle;
     } else if (activity.status == PlaybackStatus::Idle && trimmedTitle == L"Windows Media Center") {
         details = L"Windows Media Center";
     } else {
         details = L"Watching " + trimmedTitle;
     }
 
-    std::wstring state = StatusName(activity.status);
-    if (activity.elapsedSeconds && activity.durationSeconds) {
-        state += L" | " + FormatTime(*activity.elapsedSeconds) + L" elapsed of " +
-                 FormatTime(*activity.durationSeconds);
-    } else if (activity.elapsedSeconds) {
-        state += L" | " + FormatTime(*activity.elapsedSeconds) + L" elapsed";
-    } else if (activity.durationSeconds) {
-        state += L" | Length " + FormatTime(*activity.durationSeconds);
-    }
+    const std::wstring state = activity.kind == MediaKind::Audio && !activity.artist.empty()
+        ? TrimTitle(activity.artist)
+        : StatusName(activity.status);
 
     const std::string detailsJson = EscapeJson(ToUtf8(LimitField(std::move(details))));
     const std::string stateJson = EscapeJson(ToUtf8(LimitField(std::move(state))));
     const std::string largeTextJson = EscapeJson(ToUtf8(LimitField(L"WMC: " + std::wstring(StatusName(activity.status)))));
+    std::string timestampsJson;
+    if (activity.kind == MediaKind::Audio && activity.status == PlaybackStatus::Playing &&
+        activity.elapsedSeconds && activity.durationSeconds && *activity.elapsedSeconds >= 0 &&
+        *activity.durationSeconds > 0) {
+        const long long duration = *activity.durationSeconds;
+        const long long elapsed = std::min(*activity.elapsedSeconds, duration);
+        const long long currentTime = std::chrono::duration_cast<std::chrono::seconds>(
+            std::chrono::system_clock::now().time_since_epoch()).count();
+        const long long startTime = currentTime - elapsed;
+        timestampsJson = ",\"timestamps\":{\"start\":" + std::to_string(startTime) +
+                         ",\"end\":" + std::to_string(startTime + duration) + "}";
+    }
     const std::string payload =
         "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":" + std::to_string(GetCurrentProcessId()) +
-        ",\"activity\":{\"type\":" + std::to_string(activityType) + ",\"details\":\"" + detailsJson +
-        "\",\"state\":\"" + stateJson + "\",\"assets\":{\"large_image\":\"" +
+        ",\"activity\":{\"type\":" + std::to_string(activityType) +
+        ",\"details\":\"" + detailsJson + "\",\"state\":\"" + stateJson + "\"" + timestampsJson +
+        ",\"assets\":{\"large_image\":\"" +
         StatusAsset(activity.status) + "\",\"large_text\":\"" + largeTextJson +
         "\"}}},\"nonce\":\"" + std::to_string(++nonce_) + "\"}";
 

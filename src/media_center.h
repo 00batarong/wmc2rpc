@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <optional>
 #include <string>
 
@@ -29,5 +30,11 @@ struct MediaCenterActivity {
 
 std::optional<MediaCenterActivity> FindMediaCenterActivity();
 std::optional<MediaCenterActivity> ReadMediaCenterAddInActivity();
+bool IsGenericFallbackActivity(const MediaCenterActivity& activity);
+bool IsLastKnownActivityRecent(const MediaCenterActivity& lastKnown,
+                               std::chrono::seconds fallbackDuration);
+bool ShouldRetainLastKnownActivity(const MediaCenterActivity& observed,
+                                   const MediaCenterActivity& lastKnown,
+                                   std::chrono::seconds fallbackDuration);
 
 } // namespace wmc2rpc

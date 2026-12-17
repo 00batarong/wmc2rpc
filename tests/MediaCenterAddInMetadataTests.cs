@@ -17,7 +17,11 @@ internal static class MediaCenterAddInMetadataTests
             MediaMetadataReader.ReadDuration(metadata) != 240 ||
             !MediaMetadataReader.IsAudioType("Audio") ||
             !MediaMetadataReader.IsAudioType("Radio") ||
-            MediaMetadataReader.IsAudioType("Video"))
+            MediaMetadataReader.IsAudioType("Video") ||
+            MediaMetadataReader.RetainRecentValue("", "What I Need", true, true) != "What I Need" ||
+            MediaMetadataReader.RetainRecentValue("", "What I Need", false, true) != string.Empty ||
+            MediaMetadataReader.RetainRecentValue("", "What I Need", true, false) != string.Empty ||
+            MediaMetadataReader.RetainRecentValue("New Track", "What I Need", true, true) != "New Track")
         {
             Console.Error.WriteLine("Media Center music metadata mapping failed.");
             return 1;

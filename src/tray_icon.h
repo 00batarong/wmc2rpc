@@ -17,6 +17,7 @@ public:
     TrayIcon& operator=(const TrayIcon&) = delete;
 
     bool Initialize(const std::wstring& iconPath, std::atomic_bool& stopRequested);
+    void ShowNotification(const std::wstring& title, const std::wstring& message);
     void PumpMessages();
     void Shutdown();
 

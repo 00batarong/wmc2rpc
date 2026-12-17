@@ -4,10 +4,13 @@
 
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
+#include <Shellapi.h>
 
 #include <atomic>
 #include <chrono>
+#include <cstdio>
 #include <iostream>
+#include <memory>
 #include <optional>
 #include <string>
 #include <thread>
@@ -42,8 +45,25 @@ std::wstring ReadClientIdFromEnvironment() {
 
 void PrintUsage() {
     std::wcout << L"wmc2rpc - Windows Media Center Discord Rich Presence bridge\n"
-                  L"Usage: wmc2rpc.exe [--client-id <Discord application ID>]\n\n"
-                  L"Defaults to application ID 1582784267132477572; override with --client-id or WMC2RPC_CLIENT_ID.\n";
+                  L"Usage: wmc2rpc.exe [-console] [--client-id <Discord application ID>]\n\n"
+                  L"Use -console to show diagnostic output. Defaults to application ID 1582784267132477572;\n"
+                  L"override with --client-id or WMC2RPC_CLIENT_ID.\n";
+}
+
+bool EnableConsole() {
+    if (!AttachConsole(ATTACH_PARENT_PROCESS) && GetLastError() != ERROR_ACCESS_DENIED && !AllocConsole()) {
+        return false;
+    }
+
+    FILE* stream = nullptr;
+    if (_wfreopen_s(&stream, L"CONIN$", L"r", stdin) != 0 ||
+        _wfreopen_s(&stream, L"CONOUT$", L"w", stdout) != 0 ||
+        _wfreopen_s(&stream, L"CONOUT$", L"w", stderr) != 0) {
+        return false;
+    }
+    std::wcout.clear();
+    std::wcerr.clear();
+    return true;
 }
 
 bool IsNumericClientId(const std::wstring& value) {
@@ -77,7 +97,27 @@ const wchar_t* StatusName(wmc2rpc::PlaybackStatus status) {
 
 } // namespace
 
-int wmain(int argc, wchar_t* argv[]) {
+int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
+    int argc = 0;
+    wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (argv == nullptr) {
+        MessageBoxW(nullptr, L"Could not read the wmc2rpc command line.", L"wmc2rpc", MB_OK | MB_ICONERROR);
+        return 1;
+    }
+    const std::unique_ptr<wchar_t*, decltype(&LocalFree)> arguments(argv, LocalFree);
+
+    bool showConsole = false;
+    for (int index = 1; index < argc; ++index) {
+        if (std::wstring(argv[index]) == L"-console") {
+            showConsole = true;
+            break;
+        }
+    }
+    if (showConsole && !EnableConsole()) {
+        MessageBoxW(nullptr, L"Could not open a console for diagnostic output.", L"wmc2rpc", MB_OK | MB_ICONERROR);
+        return 1;
+    }
+
     std::wstring clientId = ReadClientIdFromEnvironment();
     if (clientId.empty()) {
         clientId = defaultClientId;
@@ -87,6 +127,9 @@ int wmain(int argc, wchar_t* argv[]) {
         if (argument == L"--help" || argument == L"-h") {
             PrintUsage();
             return 0;
+        }
+        if (argument == L"-console") {
+            continue;
         }
         if (argument == L"--client-id" && index + 1 < argc) {
             clientId = argv[++index];
@@ -122,11 +165,15 @@ int wmain(int argc, wchar_t* argv[]) {
         std::wcerr << L"Could not create the wmc2rpc notification-area icon.\n";
         return 1;
     }
-    ShowWindow(GetConsoleWindow(), SW_HIDE);
     std::wcout << L"wmc2rpc is running in the notification area.\n";
+    trayIcon.ShowNotification(
+        L"wmc2rpc Notification Agent",
+        L"wmc2rpc is running! Look for the wmc2rpc tray icon in your hidden icons menu.");
 
     wmc2rpc::DiscordRpc discord(wmc2rpc::NarrowClientId(clientId));
     std::optional<wmc2rpc::MediaCenterActivity> publishedActivity;
+    std::optional<wmc2rpc::MediaCenterActivity> lastKnownMediaActivity;
+    auto lastKnownMediaTime = std::chrono::steady_clock::time_point{};
     auto lastPresenceUpdate = std::chrono::steady_clock::time_point{};
     std::optional<long long> lastElapsedSample;
     std::wstring elapsedSampleTitle;
@@ -160,8 +207,24 @@ int wmain(int argc, wchar_t* argv[]) {
                 activity->status = accessibleActivity->status;
             }
         }
+        const auto now = std::chrono::steady_clock::now();
+        bool retainedPreviousActivity = false;
+        if (!activity && lastKnownMediaActivity &&
+            wmc2rpc::IsLastKnownActivityRecent(
+                *lastKnownMediaActivity,
+                std::chrono::duration_cast<std::chrono::seconds>(now - lastKnownMediaTime))) {
+            activity = lastKnownMediaActivity;
+            retainedPreviousActivity = true;
+        } else if (activity && lastKnownMediaActivity &&
+                   wmc2rpc::ShouldRetainLastKnownActivity(
+                       *activity, *lastKnownMediaActivity,
+                       std::chrono::duration_cast<std::chrono::seconds>(now - lastKnownMediaTime))) {
+            activity = lastKnownMediaActivity;
+            retainedPreviousActivity = true;
+        }
+
         if (activity) {
-            const auto now = std::chrono::steady_clock::now();
+
             if (activity->title != elapsedSampleTitle) {
                 elapsedSampleTitle = activity->title;
                 lastElapsedSample.reset();
@@ -183,6 +246,10 @@ int wmain(int argc, wchar_t* argv[]) {
                 }
                 lastElapsedSample = activity->elapsedSeconds;
             }
+            if (!retainedPreviousActivity && !wmc2rpc::IsGenericFallbackActivity(*activity)) {
+                lastKnownMediaActivity = *activity;
+                lastKnownMediaTime = now;
+            }
 
             if (!discord.IsConnected() && discord.Connect()) {
                 std::wcout << L"Connected to Discord.\n";
@@ -192,7 +259,7 @@ int wmain(int argc, wchar_t* argv[]) {
             const bool contentChanged = !publishedActivity || !SameActivityContent(*activity, *publishedActivity);
             const bool elapsedChanged = publishedActivity && activity->elapsedSeconds != publishedActivity->elapsedSeconds;
             const bool playbackClockDue = elapsedChanged &&
-                now - lastPresenceUpdate >= std::chrono::seconds(1);
+                now - lastPresenceUpdate >= std::chrono::milliseconds(7500);
             if (discord.IsConnected() && (contentChanged || playbackClockDue)) {
                 if (discord.SetActivity(*activity)) {
                     publishedActivity = *activity;
@@ -214,6 +281,7 @@ int wmain(int argc, wchar_t* argv[]) {
             lastElapsedSample.reset();
             elapsedSampleTitle.clear();
             elapsedHasAdvanced = false;
+            lastKnownMediaActivity.reset();
         }
 
         for (int tenth = 0; tenth < 10 && !stopRequested; ++tenth) {

@@ -518,4 +518,22 @@ std::optional<MediaCenterActivity> ReadMediaCenterAddInActivity() {
     return message ? ParseAddInMessage(*message) : std::nullopt;
 }
 
+bool IsGenericFallbackActivity(const MediaCenterActivity& activity) {
+    return activity.title == L"Windows Media Center" && activity.artist.empty() &&
+           activity.kind == MediaKind::Video;
+}
+
+bool IsLastKnownActivityRecent(const MediaCenterActivity& lastKnown,
+                               std::chrono::seconds fallbackDuration) {
+    constexpr auto retentionWindow = std::chrono::seconds(15);
+    return fallbackDuration < retentionWindow && !IsGenericFallbackActivity(lastKnown);
+}
+
+bool ShouldRetainLastKnownActivity(const MediaCenterActivity& observed,
+                                   const MediaCenterActivity& lastKnown,
+                                   std::chrono::seconds fallbackDuration) {
+    return IsGenericFallbackActivity(observed) &&
+           IsLastKnownActivityRecent(lastKnown, fallbackDuration);
+}
+
 } // namespace wmc2rpc

@@ -130,6 +130,20 @@ bool TrayIcon::Initialize(const std::wstring& iconPath, std::atomic_bool& stopRe
     return true;
 }
 
+void TrayIcon::ShowNotification(const std::wstring& title, const std::wstring& message) {
+    if (!added_) {
+        return;
+    }
+
+    notification_.uFlags = NIF_INFO;
+    notification_.dwInfoFlags = NIIF_INFO;
+    notification_.uTimeout = 10000;
+    lstrcpynW(notification_.szInfoTitle, title.c_str(), static_cast<int>(std::size(notification_.szInfoTitle)));
+    lstrcpynW(notification_.szInfo, message.c_str(), static_cast<int>(std::size(notification_.szInfo)));
+    Shell_NotifyIconW(NIM_MODIFY, &notification_);
+    notification_.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+}
+
 void TrayIcon::PumpMessages() {
     MSG message{};
     while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {

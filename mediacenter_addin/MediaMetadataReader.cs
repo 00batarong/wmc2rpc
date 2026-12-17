@@ -27,6 +27,16 @@ namespace Wmc2Rpc.MediaCenterAddIn
                    string.Equals(mediaType, "Radio", StringComparison.OrdinalIgnoreCase);
         }
 
+        internal static string RetainRecentValue(string value, string previousValue,
+                                                  bool playbackNotStopped, bool previousValueIsRecent)
+        {
+            if (!string.IsNullOrEmpty(value))
+            {
+                return value;
+            }
+            return playbackNotStopped && previousValueIsRecent ? previousValue : string.Empty;
+        }
+
         private static string ReadString(IDictionary metadata, params string[] names)
         {
             foreach (string name in names)
