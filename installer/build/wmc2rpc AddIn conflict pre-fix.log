@@ -1,0 +1,44 @@
+﻿
+[2026-12-17 19:02:41] Starting 'install' operation. PowerShell version: 5.1.26100.10248.
+[2026-12-17 19:02:41] Media Center registration tool: C:\Users\User\Downloads\wmc2rpc\installer\build\Register MCE App Scope Conflict Stub.ps1
+[2026-12-17 19:02:41] Registration manifest: installer\wmc2rpc.iss
+[2026-12-17 19:02:41] Add-in destination: installer\build\wmc2rpc AddIn conflict test.dll
+[2026-12-17 19:02:41] All-users registration: False
+[2026-12-17 19:02:41] Running RegisterMCEApp.exe unregister with arguments: /u installer\wmc2rpc.iss
+[2026-12-17 19:02:41] RegisterMCEApp.exe output: Exception occurred: The specified application is not registered
+[2026-12-17 19:02:41] RegisterMCEApp.exe unregister exit code: 1
+[2026-12-17 19:02:41] WARNING: unregister returned a nonzero exit code. This is tolerated because the add-in may not currently be registered; see the captured output above if removal was expected.
+[2026-12-17 19:02:41] Copied the Media Center add-in DLL into the ehome folder.
+[2026-12-17 19:02:41] Running RegisterMCEApp.exe register with arguments: installer\wmc2rpc.iss
+[2026-12-17 19:02:41] RegisterMCEApp.exe output: Exception occurred: The specified application is already registered
+[2026-12-17 19:02:41] RegisterMCEApp.exe register exit code: 1
+[2026-12-17 19:02:41] ERROR: 
+
+PSMessageDetails      : 
+Exception             : System.Management.Automation.RuntimeException: The Media Center add-in is already registered, b
+                        ut this setup run uses current-user scope. The current-user unregister did not remove the exist
+                        ing registration, and setup did not attempt all-users removal. If this is an existing all-users
+                         registration, rerun setup in all-users mode and explicitly confirm machine-wide registration c
+                        onsent; otherwise remove the add-in registration using its existing scope.
+TargetObject          : The Media Center add-in is already registered, but this setup run uses current-user scope. The 
+                        current-user unregister did not remove the existing registration, and setup did not attempt all
+                        -users removal. If this is an existing all-users registration, rerun setup in all-users mode an
+                        d explicitly confirm machine-wide registration consent; otherwise remove the add-in registratio
+                        n using its existing scope.
+CategoryInfo          : OperationStopped: (The Media Cente...existing scope.:String) [], RuntimeException
+FullyQualifiedErrorId : The Media Center add-in is already registered, but this setup run uses current-user scope. The 
+                        current-user unregister did not remove the existing registration, and setup did not attempt all
+                        -users removal. If this is an existing all-users registration, rerun setup in all-users mode an
+                        d explicitly confirm machine-wide registration consent; otherwise remove the add-in registratio
+                        n using its existing scope.
+ErrorDetails          : 
+InvocationInfo        : System.Management.Automation.InvocationInfo
+ScriptStackTrace      : at Invoke-RegisterMceApp, C:\Users\User\Downloads\wmc2rpc\installer\wmc2rpc.AddInOperations.ps1
+                        : line 51
+                        at <ScriptBlock>, C:\Users\User\Downloads\wmc2rpc\installer\wmc2rpc.AddInOperations.ps1: line 9
+                        2
+PipelineIterationInfo : {}
+
+
+
+

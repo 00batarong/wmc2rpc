@@ -1,0 +1,8 @@
+<application title="wmc2rpc Media Center add-in" id="{56D2E0AA-A8F8-45E4-9D45-9361CC6DDEB0}">
+  <entrypoint id="{9D3277F8-8A03-4900-89A0-2B091B84F08B}"
+              addin="Wmc2Rpc.MediaCenterAddIn.Wmc2RpcAddIn,wmc2rpc.MediaCenterAddIn,Version=1.0.0.0,Culture=neutral,PublicKeyToken=null"
+              title="wmc2rpc Media Center telemetry"
+              description="Publishes Media Center playback metadata to the local wmc2rpc bridge">
+    <category category="Background" />
+  </entrypoint>
+</application>
