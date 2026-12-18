@@ -18,6 +18,7 @@ constexpr UINT trayCallbackMessage = WM_APP + 1;
 constexpr UINT openMediaCenterCommand = 1001;
 constexpr UINT openMediaCenterWithoutAddInCommand = 1002;
 constexpr UINT closeBridgeCommand = 1003;
+constexpr UINT debugCoverImagesCommand = 1004;
 constexpr wchar_t windowClassName[] = L"wmc2rpc.TrayWindow";
 
 std::wstring FindMediaCenterExecutable() {
@@ -87,8 +88,10 @@ TrayIcon::~TrayIcon() {
     Shutdown();
 }
 
-bool TrayIcon::Initialize(const std::wstring& iconPath, std::atomic_bool& stopRequested) {
+bool TrayIcon::Initialize(const std::wstring& iconPath, std::atomic_bool& stopRequested,
+                          std::atomic_bool& debugCoverImages) {
     stopRequested_ = &stopRequested;
+    debugCoverImages_ = &debugCoverImages;
 
     WNDCLASSEXW windowClass{};
     windowClass.cbSize = sizeof(windowClass);
@@ -203,6 +206,9 @@ void TrayIcon::ShowContextMenu() {
 
     AppendMenuW(menu, MF_STRING, openMediaCenterCommand, L"Open Media Center");
     AppendMenuW(menu, MF_STRING, openMediaCenterWithoutAddInCommand, L"Open Media Center without plugin");
+    const UINT debugCoverImagesFlags = MF_STRING |
+        (debugCoverImages_ != nullptr && debugCoverImages_->load() ? MF_CHECKED : MF_UNCHECKED);
+    AppendMenuW(menu, debugCoverImagesFlags, debugCoverImagesCommand, L"Debug Cover Images");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, closeBridgeCommand, L"Close wmc2rpc");
 
@@ -218,6 +224,8 @@ void TrayIcon::ShowContextMenu() {
         LaunchMediaCenter(false);
     } else if (command == openMediaCenterWithoutAddInCommand) {
         LaunchMediaCenter(true);
+    } else if (command == debugCoverImagesCommand && debugCoverImages_ != nullptr) {
+        debugCoverImages_->store(!debugCoverImages_->load());
     } else if (command == closeBridgeCommand && stopRequested_ != nullptr) {
         *stopRequested_ = true;
     }

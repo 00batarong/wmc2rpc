@@ -16,7 +16,8 @@ public:
     TrayIcon(const TrayIcon&) = delete;
     TrayIcon& operator=(const TrayIcon&) = delete;
 
-    bool Initialize(const std::wstring& iconPath, std::atomic_bool& stopRequested);
+    bool Initialize(const std::wstring& iconPath, std::atomic_bool& stopRequested,
+                   std::atomic_bool& debugCoverImages);
     void ShowNotification(const std::wstring& title, const std::wstring& message);
     void PumpMessages();
     void Shutdown();
@@ -30,6 +31,7 @@ private:
     HICON icon_ = nullptr;
     NOTIFYICONDATAW notification_{};
     std::atomic_bool* stopRequested_ = nullptr;
+    std::atomic_bool* debugCoverImages_ = nullptr;
     bool added_ = false;
     bool ownsIcon_ = false;
 };

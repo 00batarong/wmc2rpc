@@ -22,6 +22,7 @@ enum class PlaybackStatus {
 struct MediaCenterActivity {
     std::wstring title;
     std::wstring artist;
+    std::wstring coverImageUrl;
     MediaKind kind = MediaKind::Video;
     PlaybackStatus status = PlaybackStatus::Idle;
     std::optional<long long> elapsedSeconds;

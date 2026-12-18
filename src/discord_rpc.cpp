@@ -201,6 +201,9 @@ bool DiscordRpc::SetActivity(const MediaCenterActivity& activity) {
     const std::string detailsJson = EscapeJson(ToUtf8(LimitField(std::move(details))));
     const std::string stateJson = EscapeJson(ToUtf8(LimitField(std::move(state))));
     const std::string largeTextJson = EscapeJson(ToUtf8(LimitField(L"WMC: " + std::wstring(StatusName(activity.status)))));
+    const std::string largeImageJson = EscapeJson(activity.coverImageUrl.empty()
+        ? StatusAsset(activity.status)
+        : ToUtf8(activity.coverImageUrl));
     std::string timestampsJson;
     if (activity.kind == MediaKind::Audio && activity.status == PlaybackStatus::Playing &&
         activity.elapsedSeconds && activity.durationSeconds && *activity.elapsedSeconds >= 0 &&
@@ -216,9 +219,8 @@ bool DiscordRpc::SetActivity(const MediaCenterActivity& activity) {
     const std::string payload =
         "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":" + std::to_string(GetCurrentProcessId()) +
         ",\"activity\":{\"type\":" + std::to_string(activityType) +
-        ",\"details\":\"" + detailsJson + "\",\"state\":\"" + stateJson + "\"" + timestampsJson +
-        ",\"assets\":{\"large_image\":\"" +
-        StatusAsset(activity.status) + "\",\"large_text\":\"" + largeTextJson +
+         ",\"details\":\"" + detailsJson + "\",\"state\":\"" + stateJson + "\"" + timestampsJson +
+         ",\"assets\":{\"large_image\":\"" + largeImageJson + "\",\"large_text\":\"" + largeTextJson +
         "\"}}},\"nonce\":\"" + std::to_string(++nonce_) + "\"}";
 
     if (SendFrame(frameOpcode, payload)) {

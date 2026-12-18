@@ -1,4 +1,5 @@
 #include "discord_rpc.h"
+#include "cover_art.h"
 #include "media_center.h"
 #include "tray_icon.h"
 
@@ -45,9 +46,12 @@ std::wstring ReadClientIdFromEnvironment() {
 
 void PrintUsage() {
     std::wcout << L"wmc2rpc - Windows Media Center Discord Rich Presence bridge\n"
-                  L"Usage: wmc2rpc.exe [-console] [--client-id <Discord application ID>]\n\n"
+                  L"Usage: wmc2rpc.exe [-console] [-debug-cover-images] [--client-id <Discord application ID>]\n\n"
                   L"Use -console to show diagnostic output. Defaults to application ID 1582784267132477572;\n"
-                  L"override with --client-id or WMC2RPC_CLIENT_ID.\n";
+                  L"Use -debug-cover-images to look up music cover art, send its HTTPS image URL to Discord,\n"
+                  L"and save a Base64 debug copy under %LOCALAPPDATA%\\wmc2rpc\\debug-cover-images.\n"
+                  L"This sends the current track title and artist to Apple's iTunes Search API.\n"
+                  L"Override the application ID with --client-id or WMC2RPC_CLIENT_ID.\n";
 }
 
 bool EnableConsole() {
@@ -81,7 +85,8 @@ bool IsNumericClientId(const std::wstring& value) {
 bool SameActivityContent(const wmc2rpc::MediaCenterActivity& left,
                          const wmc2rpc::MediaCenterActivity& right) {
     return left.title == right.title && left.artist == right.artist && left.kind == right.kind &&
-           left.status == right.status && left.durationSeconds == right.durationSeconds;
+           left.status == right.status && left.durationSeconds == right.durationSeconds &&
+           left.coverImageUrl == right.coverImageUrl;
 }
 
 const wchar_t* StatusName(wmc2rpc::PlaybackStatus status) {
@@ -107,10 +112,14 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     const std::unique_ptr<wchar_t*, decltype(&LocalFree)> arguments(argv, LocalFree);
 
     bool showConsole = false;
+    std::atomic_bool debugCoverImages = false;
     for (int index = 1; index < argc; ++index) {
-        if (std::wstring(argv[index]) == L"-console") {
+        const std::wstring argument = argv[index];
+        if (argument == L"-console" || argument == L"-debug-cover-images") {
             showConsole = true;
-            break;
+        }
+        if (argument == L"-debug-cover-images") {
+            debugCoverImages = true;
         }
     }
     if (showConsole && !EnableConsole()) {
@@ -129,6 +138,10 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
             return 0;
         }
         if (argument == L"-console") {
+            continue;
+        }
+        if (argument == L"-debug-cover-images") {
+            debugCoverImages = true;
             continue;
         }
         if (argument == L"--client-id" && index + 1 < argc) {
@@ -161,7 +174,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         : executablePath.substr(0, executableSeparator + 1)) + L"wmc2rpc-icon.ico";
 
     wmc2rpc::TrayIcon trayIcon;
-    if (!trayIcon.Initialize(iconPath, stopRequested)) {
+    if (!trayIcon.Initialize(iconPath, stopRequested, debugCoverImages)) {
         std::wcerr << L"Could not create the wmc2rpc notification-area icon.\n";
         return 1;
     }
@@ -179,6 +192,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     std::wstring elapsedSampleTitle;
     auto lastElapsedProgress = std::chrono::steady_clock::time_point{};
     bool elapsedHasAdvanced = false;
+    std::wstring coverLookupKey;
+    std::wstring currentCoverImageUrl;
+    std::optional<std::chrono::steady_clock::time_point> lastCoverLookupAttempt;
 
     while (!stopRequested) {
         auto activity = wmc2rpc::ReadMediaCenterAddInActivity();
@@ -224,6 +240,32 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         }
 
         if (activity) {
+            if (debugCoverImages.load() && activity->kind == wmc2rpc::MediaKind::Audio && !activity->title.empty()) {
+                const std::wstring lookupKey = activity->artist + L"\n" + activity->title;
+                if (lookupKey != coverLookupKey) {
+                    coverLookupKey = lookupKey;
+                    currentCoverImageUrl.clear();
+                    lastCoverLookupAttempt.reset();
+                }
+                if (currentCoverImageUrl.empty() &&
+                    (!lastCoverLookupAttempt || now - *lastCoverLookupAttempt >= std::chrono::seconds(60))) {
+                    lastCoverLookupAttempt = now;
+                    currentCoverImageUrl = wmc2rpc::LookupMusicArtworkUrl(activity->title, activity->artist);
+                    if (currentCoverImageUrl.empty()) {
+                        std::wcerr << L"No matching public music cover image was found; will retry after 60 seconds.\n";
+                    } else {
+                        std::wstring base64Path;
+                        if (wmc2rpc::SaveCoverImageAsBase64(currentCoverImageUrl, base64Path)) {
+                            std::wcout << L"Cover image found; Base64 debug copy saved to " << base64Path << L"\n";
+                        } else {
+                            std::wcerr << L"Cover image URL found, but its Base64 debug copy could not be saved.\n";
+                        }
+                    }
+                }
+                activity->coverImageUrl = currentCoverImageUrl;
+            } else {
+                activity->coverImageUrl.clear();
+            }
 
             if (activity->title != elapsedSampleTitle) {
                 elapsedSampleTitle = activity->title;
